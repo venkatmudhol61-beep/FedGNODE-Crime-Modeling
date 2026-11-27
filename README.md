@@ -65,30 +65,37 @@ Resulting graphs: 687 / 47 / 162 / 43 edges for beats / districts / precincts / 
 ## 3. Run preprocessing
 
 ```bash
-python src/data/preprocess_crime.py            # Chicago beats and districts   [check]
-python src/data/preprocess_nyc.py              # NYC precincts                 [check]
-python src/data/preprocess_la.py               # Los Angeles divisions         [check]
+python src/data/arrest_preprocessing_fedgnode.py            # 
+python src/data/crime_preprocessing_fedgnode.py              #     
+python src/data/adjacency_fedgnode.py               #     
 ```
 
 Replace the script names with the ones in your repository.
 
-## 4. Output files
+## 4. Output files of training and evaluation
 
-Written to `data/processed/` (`{ds}` is `chicago_beats`, `chicago_districts`,
-`nyc_precincts` or `la_divisions`):
+Files are written to `data/processed/`. A run tag is
+`{dataset}_fed_{variant}_{algo}_{partition}_v2_h12`, for example
+`chicago_beats_fed_latent_fedavg_spectral24_v2_h12`.
+
+- `variant`: `spatial` or `latent`
+- `algo`: `fedavg`, `fedprox`, `local`
+- `partition`: `spectral{M}`, `central`, `node`
+- Ablation runs add `_abl-notrend`, `_abl-nosmooth` or `_abl-noarrest`.
 
 | File | Description |
 |---|---|
-| `{ds}_crime_timeseries.csv` | columns `region_id, month, C` |
-| `{ds}_arrest_timeseries.csv` | columns `region_id, month, L` |
-| `{ds}_adjacency_spatial.npy` | binary symmetric adjacency, shape (N, N), zero diagonal |
-| `graph_{unit}_order.csv` | ordered `region_id`s matching the adjacency rows and columns |
+| `{tag}_seed{s}_predictions.csv` | test forecasts of one seed |
+| `{tag}_multiseed_seeds*.csv` | metrics of one seed run **[check name]** |
+| `{tag}_multiseed_merged.csv` | seeds 42–44 merged |
+| `{dataset}_summary.csv` | baselines: mean ± std over seeds |
+| `{dataset}_dm_vs_ref.csv` | Diebold–Mariano tests |
 
-The baseline script reads the order files from `data/raw/` (`graph_beat_order.csv`,
-`graph_district_order.csv`, `graph_precinct_order.csv`). Keep them there or change
-`CONFIGS` in that script. Its `CONFIGS` has no LA entry yet. Add one with the same keys
-(`crime`, `arrest`, `order`, `adj`) if you want baselines on LA.
+Merge the seeds and print mean ± std (edit `TAGS` in the script):
 
+```bash
+python src/fedgnode_merged_seeds.py
+```
 ## 5. Data splits
 
 Chronological 70% / 10% / 20%.
@@ -106,7 +113,7 @@ beyond public geography.
 Federated GN-ODE (three seeds, 42–44):
 
 ```bash
-python src/train_fedgnode.py 42                # main model   [check script name]
+python src/train_fedgnode.py 42                # main model   
 ```
 
 Ablations (PowerShell; clear all switches before each run):
@@ -120,7 +127,7 @@ python src/train_fedgnode_ablation.py 42
 Baselines and Diebold–Mariano tests:
 
 ```bash
-DATASET=chicago_beats python src/baselines.py  # also chicago_districts, nyc_precincts   [check]
+DATASET=chicago_beats python src/train_fedgnode_baselines.py  # 
 ```
 
 Results are written to `data/processed/` (`*_summary.csv`, `*_dm_vs_ref.csv`).
